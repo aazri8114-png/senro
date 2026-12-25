@@ -51,11 +51,11 @@ dialog::backdrop{background:#0009}dialog input{width:100%;border:1px solid var(-
 <div id="veil"></div>
 <main><header><button id="menu" data-i="menu" aria-label="Menu"></button>SENRO AI</header>
 <div id="log"></div>
-<footer><form id="f"><textarea id="t" rows="1" placeholder="Tanya SENRO"></textarea><div class="bar"><select id="mode" aria-label="Model"><option value="auto">SENRO Auto</option></select><button id="send" aria-label="Kirim"></button></div></form></footer></main>
+<footer><form id="f"><div id="chip"></div><input id="file" type="file" hidden><textarea id="t" rows="1" placeholder="Tanya SENRO"></textarea><div class="bar"><button type="button" id="clip" data-i="clip" aria-label="Lampirkan file"></button><select id="mode" aria-label="Model"><option value="auto">SENRO Auto</option></select><button id="send" aria-label="Kirim"></button></div></form></footer></main>
 <dialog id="dlg"></dialog><div id="toast"></div>
 <script>
 const $=i=>document.getElementById(i),B=document.body;
-const P={plus:'M12 5v14M5 12h14',search:'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2',info:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5M12 8h.01',menu:'M4 7h16M4 12h10M4 17h16',up:'M12 19V5M6 11l6-6 6 6',stop:'M7 7h10v10H7z',copy:'M9 9h11v11H9zM5 15V4h11',edit:'M4 20h4L19 9l-4-4L4 16z',redo:'M20 12a8 8 0 11-3-6M18 2v5h-5',trash:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'};
+const P={clip:'M21 11l-9 9a5 5 0 01-7-7l9-9a3.5 3.5 0 015 5l-9 9a2 2 0 01-3-3l8-8',plus:'M12 5v14M5 12h14',search:'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2',info:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5M12 8h.01',menu:'M4 7h16M4 12h10M4 17h16',up:'M12 19V5M6 11l6-6 6 6',stop:'M7 7h10v10H7z',copy:'M9 9h11v11H9zM5 15V4h11',edit:'M4 20h4L19 9l-4-4L4 16z',redo:'M20 12a8 8 0 11-3-6M18 2v5h-5',trash:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'};
 const icon=n=>`<svg viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
 document.querySelectorAll('[data-i]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.i)));
 let chats=[];try{chats=JSON.parse(localStorage.senro)||[]}catch{}
@@ -68,6 +68,33 @@ let tm;const toast=x=>{$('toast').textContent=x;$('toast').className='on';clearT
 const copy=x=>navigator.clipboard.writeText(x).then(()=>toast('Tersalin'),()=>toast('Gagal menyalin'));
 const inline=s=>s.split('`').map((p,i)=>i%2?'<code>'+esc(p)+'</code>':esc(p).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/(?:(?!&gt;)[^\s)])+)/g,(m,t,u,r)=>`<a href="${u||r}" target="_blank" rel="noopener">${t||r}</a>`)).join('');
 const hi=s=>s.split(/(\/\/.*|^\s*#.*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(?:const|let|var|function|return|if|else|for|while|class|import|from|def|async|await|public|new)\b)/m).map((p,i)=>i%2?`<span class="${/^\s*(\/\/|#)/.test(p)?'c':/^["']/.test(p)?'s':'k'}">${esc(p)}</span>`:esc(p)).join('');
+const CRC=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n});
+function zip(files){const enc=new TextEncoder(),out=[],dir=[];let off=0,size=0;
+  const rec=a=>{const b=[];a.forEach(([v,n])=>{for(let i=0;i<n;i++)b.push(v>>>8*i&255)});return new Uint8Array(b)};
+  for(const[name,text]of files){const n=enc.encode(name),d=enc.encode(text);let c=~0;for(const x of d)c=CRC[(c^x)&255]^(c>>>8);c=~c>>>0;
+    const meta=[[20,2],[0x800,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+    out.push(rec([[0x04034b50,4],...meta]),n,d);
+    const e=rec([[0x02014b50,4],[20,2],...meta,[0,2],[0,2],[0,2],[0,4],[off,4]]);dir.push(e,n);size+=e.length+n.length;off+=30+n.length+d.length}
+  return new Blob([...out,...dir,rec([[0x06054b50,4],[0,4],[files.length,2],[files.length,2],[size,4],[off,4],[0,2]])],{type:'application/zip'})}
+const filesIn=t=>{const f=new Map();t.split('```').forEach((p,i,a)=>{if(!(i%2)||i===a.length-1)return;const path=p.split('\n')[0].trim().split(/\s+/)[1];
+  if(path&&/^[\w.\/-]+$/.test(path)&&!path.startsWith('/')&&!path.includes('..'))f.set(path,p.replace(/^.*\n/,''))});return[...f]};
+function download(blob){const name='senro-'+Date.now()+'.zip';
+  if(window.Android){const r=new FileReader();r.onload=()=>toast(Android.save(name,r.result.split(',')[1]));r.readAsDataURL(blob);return}
+  const a=el('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+async function unzip(buf){const v=new DataView(buf),u=new Uint8Array(buf);let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw Error('Bukan file ZIP');let p=v.getUint32(e+16,true);const out=[];
+  for(let i=v.getUint16(e+10,true);i>0;i--){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),n=v.getUint16(p+28,true),lo=v.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u.subarray(p+46,p+46+n));p+=46+n+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+    if(name.endsWith('/')||/(^|\/)(node_modules|\.git)\/|(^|\/)\.env$/.test(name))continue;
+    const start=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let d=u.slice(start,start+cs);
+    if(v.getUint32(lo,true)!==0x04034b50)continue;
+    if(m===8)d=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());else if(m)continue;
+    out.push([name,new TextDecoder().decode(d)])}
+  return out}
+function pack(files){let text='',skip=[];for(const[n,t]of files){if(t.includes('\0')||text.length+t.length>24000)skip.push(n);else text+='\n--- '+n+' ---\n'+t}
+  return{text:text+(skip.length?'\nFile yang TIDAK terbaca: '+skip.join(', '):''),skip:skip.length,n:files.length-skip.length}}
+let att=null;
+const chip=()=>{$('chip').innerHTML='';if(att)$('chip').append(btn(esc(att.name)+' ✕','Buang lampiran',()=>{att=null;chip()}))};
 function md(box,text){box.innerHTML='';text.split('```').forEach((part,i)=>{
   if(i%2){const lang=part.split('\n')[0].trim(),code=part.replace(/^.*\n/,''),w=el('div','code',`<div>${esc(lang||'kode')}</div><pre><code>${hi(code)}</code></pre>`);w.firstChild.append(btn(icon('copy'),'Salin kode',()=>copy(code)));return box.append(w)}
   part.split(/\n{2,}/).forEach(block=>{if(!block.trim())return;const L=block.trim().split('\n');
@@ -92,13 +119,15 @@ function draw(){const col=el('div','col');$('log').innerHTML='';$('log').append(
   if(!cur){col.className='col empty';col.append(el('h1','','Mau membangun apa hari ini?'));
     ['Buatkan website portofolio satu halaman','Bantu cari bug di kode saya','Jelaskan cara kerja API dengan sederhana'].forEach(x=>col.append(btn(x,x,()=>{$('t').value=x;$('t').focus()})))}
   else cur.msgs.forEach((m,i)=>{const d=el('div',m.role),body=el('div','body'),acts=el('div','acts');
-    m.role==='user'?body.textContent=m.content:md(body,m.content);d.append(body,acts);col.append(d);if(ctl)return;
+    m.role==='user'?body.textContent=m.content+(m.att?'\n[Lampiran: '+m.att.name+']':''):md(body,m.content);d.append(body,acts);
+    const files=m.role==='assistant'?filesIn(m.content):[];
+    if(files.length&&!(ctl&&i===cur.msgs.length-1)){const z=btn('Unduh ZIP ('+files.length+' file)','Unduh ZIP',()=>download(zip(files)));z.className='pri';d.insertBefore(z,acts)}col.append(d);if(ctl)return;
     acts.append(btn(icon('copy'),'Salin',()=>copy(m.content)));
-    if(m.role==='user')acts.append(btn(icon('edit'),'Edit',()=>{$('t').value=m.content;cur.msgs.length=i;save();draw();$('t').focus()}));
+    if(m.role==='user')acts.append(btn(icon('edit'),'Edit',()=>{$('t').value=m.content;att=m.att||null;chip();cur.msgs.length=i;save();draw();$('t').focus()}));
     else if(i===cur.msgs.length-1)acts.append(btn(icon('redo'),'Ulangi jawaban',()=>{cur.msgs.pop();run()}))});
   hist();$('log').scrollTop=cur?1e9:0}
 async function run(){
-  const chat=cur,msgs=chat.msgs.slice(),a={role:'assistant',content:''};
+  const chat=cur,msgs=chat.msgs.map(m=>({role:m.role,content:m.content+(m.att?'\n\n[Lampiran '+m.att.name+']'+m.att.text:'')})),a={role:'assistant',content:''};
   ctl=new AbortController();chat.msgs.push(a);$('send').innerHTML=icon('stop');draw();
   const box=$('log').firstChild.lastChild.firstChild;box.textContent='SENRO sedang berpikir…';
   try{
@@ -118,15 +147,19 @@ const fit=()=>{$('t').style.height='auto';$('t').style.height=$('t').scrollHeigh
 $('f').onsubmit=e=>{e.preventDefault();if(ctl)return ctl.abort();
   const text=$('t').value.trim();if(!text)return;
   if(!cur){cur={title:text.slice(0,40),msgs:[]};chats.unshift(cur)}
-  cur.msgs.push({role:'user',content:text});$('t').value='';fit();run()};
+  cur.msgs.push({role:'user',content:text,att});att=null;chip();$('t').value='';fit();run()};
 $('t').oninput=fit;
+$('clip').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
+  try{if(f.size>5e6)throw Error('Maksimal 5 MB');const r=pack(/\.zip$/i.test(f.name)?await unzip(await f.arrayBuffer()):[[f.name,await f.text()]]);
+    if(!r.n)throw Error('Tidak ada file teks yang bisa dibaca');att={name:f.name,text:r.text};chip();toast(r.n+' file terbaca, '+r.skip+' dilewati')}catch(e){toast(e.message)}};
 $('t').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();if(!ctl)$('f').requestSubmit()}};
 $('new').onclick=()=>{if(ctl)return;cur=null;close();draw()};
 $('menu').onclick=()=>B.classList.toggle(innerWidth>760?'fold':'open');
 $('veil').onclick=close;$('q').oninput=hist;
 $('theme').onclick=()=>{const l=document.documentElement.classList.toggle('light');try{localStorage.theme=l?'light':''}catch{}};
 try{if(localStorage.theme)document.documentElement.className='light'}catch{}
-$('abt').onclick=()=>{const d=$('dlg');d.innerHTML='<b>SENRO AI</b><p>One Intelligence. Unlimited Possibilities.<p>Developed by azrinotdev<br>TikTok: @realajriinii<br>Telegram: nobledevelopment<br><a style="color:#8f9bff" href="https://portofolio-azri.netlify.app/" target="_blank" rel="noopener">Portofolio</a><p>Versi 0.2<br>Generated by azrinotdev<div class="end"></div>';d.lastChild.append(btn('Tutup','Tutup',()=>d.close()));d.showModal()};
+$('abt').onclick=()=>{const d=$('dlg');d.innerHTML='<b>SENRO AI</b><p>One Intelligence. Unlimited Possibilities.<p>Developed by azrinotdev<br>TikTok: @realajriinii<br>Telegram: nobledevelopment<br><a style="color:#8f9bff" href="https://portofolio-azri.netlify.app/" target="_blank" rel="noopener">Portofolio</a><p>Versi 0.4<br>Generated by azrinotdev<div class="end"></div>';d.lastChild.append(btn('Tutup','Tutup',()=>d.close()));d.showModal()};
 $('send').innerHTML=icon('up');
 fetch('/api/models').then(r=>r.json()).then(l=>l.forEach(k=>$('mode').add(new Option('SENRO '+k[0].toUpperCase()+k.slice(1),k))));
 draw();
