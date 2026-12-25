@@ -10,7 +10,7 @@ button:hover{background:var(--s2)}button:active{transform:scale(.97)}:focus-visi
 svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 aside{width:272px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:4px;transition:margin .2s,transform .22s}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;font-weight:650;letter-spacing:.02em}
-.logo{width:28px;height:28px;border-radius:9px;background:var(--ac);color:#fff;display:grid;place-items:center;font-weight:700}
+.logo{width:30px;height:30px;border-radius:9px}.hero{width:64px;height:64px;border-radius:18px;margin-bottom:8px}
 .search{display:flex;align-items:center;gap:10px;padding:8px;color:var(--mut)}.search input{width:100%;outline:0;color:var(--fg)}
 #hist{flex:1;overflow:auto;border-top:1px solid var(--line);padding-top:8px}
 .row{display:flex;border-radius:10px}.row.on{background:var(--s2)}.row button:first-child{flex:1;min-width:0}.row span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -45,7 +45,7 @@ dialog::backdrop{background:#0009}dialog input{width:100%;border:1px solid var(-
 @media(max-width:760px){aside{position:fixed;inset:0 auto 0 0;width:min(300px,85vw);z-index:3;transform:translateX(-100%);visibility:hidden}body.open aside{transform:none;visibility:visible}body.open #veil{display:block;position:fixed;inset:0;background:#0008;z-index:2}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<aside><div class="brand"><span class="logo">S</span>SENRO</div>
+<aside><div class="brand"><img class="logo" alt="" src="data:image/jpeg;base64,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">SENRO</div>
 <button id="new" data-i="plus">Chat baru</button><label class="search" data-i="search"><input id="q" placeholder="Cari riwayat"></label>
 <div id="hist"></div><button id="theme" data-i="sun">Ganti tema</button><button id="abt" data-i="info">Tentang SENRO</button><small>Generated by azrinotdev</small></aside>
 <div id="veil"></div>
@@ -91,10 +91,16 @@ async function unzip(buf){const v=new DataView(buf),u=new Uint8Array(buf);let e=
     if(m===8)d=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());else if(m)continue;
     out.push([name,new TextDecoder().decode(d)])}
   return out}
-function pack(files){let text='',skip=[];for(const[n,t]of files){if(t.includes('\0')||text.length+t.length>24000)skip.push(n);else text+='\n--- '+n+' ---\n'+t}
-  return{text:text+(skip.length?'\nFile yang TIDAK terbaca: '+skip.join(', '):''),skip:skip.length,n:files.length-skip.length}}
+function pack(files){let text='',skip=[];const top=n=>/(readme[^\/]*|package\.json|index\.\w+|main\.\w+|app\.\w+)$/i.test(n)?0:1;
+  for(const[n,t]of [...files].filter(f=>!/lock(\.json|\.yaml)?$|\.min\./.test(f[0])).sort((a,b)=>top(a[0])-top(b[0]))){if(t.includes('\0')||text.length+t.length>12000)skip.push(n);else text+='\n--- '+n+' ---\n'+t}
+  return{text:text+(skip.length?'\nFile yang TIDAK terbaca: '+skip.join(', '):''),skip:skip.length,n:(text.match(/\n--- /g)||[]).length}}
 let att=null;
 const chip=()=>{$('chip').innerHTML='';if(att)$('chip').append(btn(esc(att.name)+' ✕','Buang lampiran',()=>{att=null;chip()}))};
+function context(list){const la=list.map(m=>!!m.att).lastIndexOf(true),out=[];let left=16000;
+  for(let i=list.length-1;i>=0;i--){const m=list[i];if(m.role==='assistant'&&m.content.trim().startsWith('Gagal:'))continue;
+    let c=m.content+(i===la?'\n\n[Lampiran '+m.att.name+']'+m.att.text:'');
+    if(c.length>left){if(out.length)break;c=c.slice(0,left)}left-=c.length;out.unshift({role:m.role,content:c})}
+  return out}
 function md(box,text){box.innerHTML='';text.split('```').forEach((part,i)=>{
   if(i%2){const lang=part.split('\n')[0].trim(),code=part.replace(/^.*\n/,''),w=el('div','code',`<div>${esc(lang||'kode')}</div><pre><code>${hi(code)}</code></pre>`);w.firstChild.append(btn(icon('copy'),'Salin kode',()=>copy(code)));return box.append(w)}
   part.split(/\n{2,}/).forEach(block=>{if(!block.trim())return;const L=block.trim().split('\n');
@@ -116,7 +122,7 @@ function hist(){$('hist').innerHTML='';
       btn(icon('trash'),'Hapus',()=>{if(!ctl)ask('Hapus chat ini?',null,'Hapus',()=>{chats=chats.filter(x=>x!==c);if(cur===c)cur=null;save();draw()})}));
     $('hist').append(r)})}
 function draw(){const col=el('div','col');$('log').innerHTML='';$('log').append(col);
-  if(!cur){col.className='col empty';col.append(el('h1','','Mau membangun apa hari ini?'));
+  if(!cur){col.className='col empty';const hero=el('img','hero');hero.alt='';hero.src=document.querySelector('.logo').src;col.append(hero,el('h1','','Mau membangun apa hari ini?'));
     ['Buatkan website portofolio satu halaman','Bantu cari bug di kode saya','Jelaskan cara kerja API dengan sederhana'].forEach(x=>col.append(btn(x,x,()=>{$('t').value=x;$('t').focus()})))}
   else cur.msgs.forEach((m,i)=>{const d=el('div',m.role),body=el('div','body'),acts=el('div','acts');
     m.role==='user'?body.textContent=m.content+(m.att?'\n[Lampiran: '+m.att.name+']':''):md(body,m.content);d.append(body,acts);
@@ -127,7 +133,7 @@ function draw(){const col=el('div','col');$('log').innerHTML='';$('log').append(
     else if(i===cur.msgs.length-1)acts.append(btn(icon('redo'),'Ulangi jawaban',()=>{cur.msgs.pop();run()}))});
   hist();$('log').scrollTop=cur?1e9:0}
 async function run(){
-  const chat=cur,msgs=chat.msgs.map(m=>({role:m.role,content:m.content+(m.att?'\n\n[Lampiran '+m.att.name+']'+m.att.text:'')})),a={role:'assistant',content:''};
+  const chat=cur,msgs=context(chat.msgs),a={role:'assistant',content:''};
   ctl=new AbortController();chat.msgs.push(a);$('send').innerHTML=icon('stop');draw();
   const box=$('log').firstChild.lastChild.firstChild;box.textContent='SENRO sedang berpikir…';
   try{
@@ -159,7 +165,7 @@ $('menu').onclick=()=>B.classList.toggle(innerWidth>760?'fold':'open');
 $('veil').onclick=close;$('q').oninput=hist;
 $('theme').onclick=()=>{const l=document.documentElement.classList.toggle('light');try{localStorage.theme=l?'light':''}catch{}};
 try{if(localStorage.theme)document.documentElement.className='light'}catch{}
-$('abt').onclick=()=>{const d=$('dlg');d.innerHTML='<b>SENRO AI</b><p>One Intelligence. Unlimited Possibilities.<p>Developed by azrinotdev<br>TikTok: @realajriinii<br>Telegram: nobledevelopment<br><a style="color:#8f9bff" href="https://portofolio-azri.netlify.app/" target="_blank" rel="noopener">Portofolio</a><p>Versi 0.5<br>Generated by azrinotdev<div class="end"></div>';d.lastChild.append(btn('Tutup','Tutup',()=>d.close()));d.showModal()};
+$('abt').onclick=()=>{const d=$('dlg');d.innerHTML='<b>SENRO AI</b><p>One Intelligence. Unlimited Possibilities.<p>Developed by azrinotdev<br>TikTok: @realajriinii<br>Telegram: nobledevelopment<br><a style="color:#8f9bff" href="https://portofolio-azri.netlify.app/" target="_blank" rel="noopener">Portofolio</a><p>Versi 0.8<br>Generated by azrinotdev<div class="end"></div>';d.lastChild.append(btn('Tutup','Tutup',()=>d.close()));d.showModal()};
 $('send').innerHTML=icon('up');
 fetch('/api/models').then(r=>r.json()).then(l=>l.forEach(k=>$('mode').add(new Option('SENRO '+k[0].toUpperCase()+k.slice(1),k))));
 draw();

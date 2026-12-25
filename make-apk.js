@@ -5,15 +5,29 @@ if(!key&&fs.existsSync('.env')) key=(fs.readFileSync('.env','utf8').match(/^AI_A
 if(!key){console.error('GROQ_API_KEY kosong');process.exit(1)}
 const system=fs.readFileSync('server.js','utf8').match(/SYSTEM=`([\s\S]*?)`/)[1];
 const shim=`<script>
+const CLAUDE=${JSON.stringify((process.env.ANTHROPIC_API_KEY||'').trim())};
 const KEY=${JSON.stringify(key.trim())},SYSTEM=${JSON.stringify(system)},net=window.fetch.bind(window);
+async function claude(d,mode,signal){
+  const msgs=d.messages.slice();while(msgs.length&&msgs[0].role!=='user')msgs.shift();
+  const r=await net('https://api.anthropic.com/v1/messages',{method:'POST',signal,
+    headers:{'content-type':'application/json','x-api-key':CLAUDE,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:mode==='fast'?'claude-haiku-5-5':'claude-sonnet-5-6',max_tokens:8000,stream:true,system:SYSTEM,messages:msgs})});
+  if(!r.ok){const e=await r.json().catch(()=>({}));return new Response(JSON.stringify({error:'Claude menolak ('+r.status+'): '+(e.error?.message||'cek key atau saldo')}),{status:r.status})}
+  let buf='';const dec=new TextDecoder(),enc=new TextEncoder();
+  return new Response(r.body.pipeThrough(new TransformStream({transform(chunk,c){
+    buf+=dec.decode(chunk,{stream:true});const lines=buf.split('\\n');buf=lines.pop();
+    for(const l of lines){if(!l.startsWith('data:'))continue;const t=JSON.parse(l.slice(5)).delta?.text;
+      if(t)c.enqueue(enc.encode('data: '+JSON.stringify({choices:[{delta:{content:t}}]})+'\\n'))}}})));
+}
 window.fetch=async(url,o)=>{
   if(url==='/api/models') return new Response('["fast","coding","reasoning"]');
   const d=JSON.parse(o.body);let mode=d.mode;
+  if(CLAUDE) return claude(d,mode,o.signal);
   if(mode==='auto') mode=/kode|code|error|bug|script|api|html|python|analisis|mengapa|bandingkan/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'coding':'fast';
   const r=await net('https://api.groq.com/openai/v1/chat/completions',{method:'POST',signal:o.signal,
     headers:{'content-type':'application/json',authorization:'Bearer '+KEY},
     body:JSON.stringify({model:/berita|terbaru|hari ini/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'groq/compound':mode==='fast'&&!d.messages.at(-1).content.includes('[Lampiran')&&!/buat|zip|web|file/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'openai/gpt-oss-20b':'openai/gpt-oss-120b',stream:true,messages:[{role:'system',content:SYSTEM},...d.messages]})});
-  return r.ok?r:new Response(JSON.stringify({error:'Groq menolak ('+r.status+'). Cek key atau kuota.'}),{status:r.status});
+  return r.ok?r:new Response(JSON.stringify({error:r.status===413?'Kiriman terlalu besar. Mulai chat baru atau lampirkan ZIP yang lebih kecil.':r.status===429?'Kuota Groq habis sementara. Tunggu sebentar lalu ulangi.':'Groq menolak ('+r.status+'). Cek key atau kuota.'}),{status:r.status});
 };
 </script>
 <script>`;
