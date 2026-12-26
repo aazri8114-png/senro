@@ -5,6 +5,7 @@ if(!key&&fs.existsSync('.env')) key=(fs.readFileSync('.env','utf8').match(/^AI_A
 if(!key){console.error('GROQ_API_KEY kosong');process.exit(1)}
 const system=fs.readFileSync('server.js','utf8').match(/SYSTEM=`([\s\S]*?)`/)[1];
 const shim=`<script>
+const OR=${JSON.stringify((process.env.OPENROUTER_API_KEY||'').trim())};
 const CLAUDE=${JSON.stringify((process.env.ANTHROPIC_API_KEY||'').trim())};
 const KEY=${JSON.stringify(key.trim())},SYSTEM=${JSON.stringify(system)},net=window.fetch.bind(window);
 async function claude(d,mode,signal){
@@ -22,14 +23,20 @@ async function claude(d,mode,signal){
 window.fetch=async(url,o)=>{
   if(url==='/api/models') return new Response('["fast","coding","reasoning"]');
   const d=JSON.parse(o.body);let mode=d.mode;
-  if(CLAUDE) return claude(d,mode,o.signal);
+  const news=/berita|terbaru|hari ini/i.test(d.messages.at(-1).content.split('[Lampiran')[0]);
+  const orTry=()=>OR?net('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:o.signal,headers:{'content-type':'application/json',authorization:'Bearer '+OR},
+      body:JSON.stringify({model:'openrouter/free',stream:true,messages:[{role:'system',content:SYSTEM+(d.memo?'\\nCatatan pengguna: '+d.memo:'')},...d.messages.map(({role,content,img})=>({role,content:img?[{type:'text',text:content||'Jelaskan gambar ini'},{type:'image_url',image_url:{url:img}}]:content}))]})}).then(x=>x.ok?x:null).catch(()=>null):null;
+  if(!news){const x=await orTry();if(x) return x}
   if(mode==='auto') mode=/kode|code|error|bug|script|api|html|python|analisis|mengapa|bandingkan/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'coding':'fast';
   const vision=d.messages.some(x=>x.img);
   const list=d.messages.map(({role,content,img})=>({role,content:img?[{type:'text',text:content||'Jelaskan gambar ini'},{type:'image_url',image_url:{url:img}}]:content}));
   const r=await net('https://api.groq.com/openai/v1/chat/completions',{method:'POST',signal:o.signal,
     headers:{'content-type':'application/json',authorization:'Bearer '+KEY},
-    body:JSON.stringify({model:vision?'qwen/qwen3.8-27b':/berita|terbaru|hari ini/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'groq/compound':mode==='fast'&&!d.messages.at(-1).content.includes('[Lampiran')&&!/buat|zip|web|file/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'openai/gpt-oss-20b':'openai/gpt-oss-120b',stream:true,messages:[{role:'system',content:SYSTEM+(d.memo?'\\nCatatan pengguna: '+d.memo:'')},...list]})});
-  return r.ok?r:new Response(JSON.stringify({error:r.status===413?'Kiriman terlalu besar. Mulai chat baru atau lampirkan ZIP yang lebih kecil.':r.status===429?'Kuota Groq habis sementara. Tunggu sebentar lalu ulangi.':'Groq menolak ('+r.status+'). Cek key atau kuota.'}),{status:r.status});
+    body:JSON.stringify({model:vision?'qwen/qwen3.8-27b':/berita|terbaru|hari ini/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'groq/compound':mode==='fast'&&!d.messages.at(-1).content.includes('[Lampiran')&&!/buat|zip|web|file/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'openai/gpt-oss-20b':'openai/gpt-oss-120b',stream:true,messages:[{role:'system',content:SYSTEM+(d.memo?'\\nCatatan pengguna: '+d.memo:'')},...list]})}).catch(()=>null);
+  if(r&&r.ok) return r;
+  if(news){const y=await orTry();if(y) return y}
+  if(!r) return new Response(JSON.stringify({error:'Tidak bisa terhubung. Cek internet.'}),{status:502});
+  return new Response(JSON.stringify({error:r.status===413?'Kiriman terlalu besar. Mulai chat baru atau lampirkan ZIP yang lebih kecil.':r.status===429?'Kuota Groq habis sementara. Tunggu sebentar lalu ulangi.':'Groq menolak ('+r.status+'). Cek key atau kuota.'}),{status:r.status});
 };
 </script>
 <script>`;
