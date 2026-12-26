@@ -11,7 +11,7 @@ async function claude(d,mode,signal){
   const msgs=d.messages.slice();while(msgs.length&&msgs[0].role!=='user')msgs.shift();
   const r=await net('https://api.anthropic.com/v1/messages',{method:'POST',signal,
     headers:{'content-type':'application/json','x-api-key':CLAUDE,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:mode==='fast'?'claude-haiku-5-5':'claude-sonnet-5-6',max_tokens:8000,stream:true,system:SYSTEM,messages:msgs})});
+    body:JSON.stringify({model:mode==='fast'?'claude-haiku-5-5':'claude-sonnet-5-6',max_tokens:8000,stream:true,system:SYSTEM+(d.memo?'\\nCatatan pengguna: '+d.memo:''),messages:msgs.map(({role,content,img})=>({role,content:img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img.split(',')[1]}},{type:'text',text:content||'Jelaskan gambar ini'}]:content}))})});
   if(!r.ok){const e=await r.json().catch(()=>({}));return new Response(JSON.stringify({error:'Claude menolak ('+r.status+'): '+(e.error?.message||'cek key atau saldo')}),{status:r.status})}
   let buf='';const dec=new TextDecoder(),enc=new TextEncoder();
   return new Response(r.body.pipeThrough(new TransformStream({transform(chunk,c){
@@ -24,9 +24,11 @@ window.fetch=async(url,o)=>{
   const d=JSON.parse(o.body);let mode=d.mode;
   if(CLAUDE) return claude(d,mode,o.signal);
   if(mode==='auto') mode=/kode|code|error|bug|script|api|html|python|analisis|mengapa|bandingkan/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'coding':'fast';
+  const vision=d.messages.some(x=>x.img);
+  const list=d.messages.map(({role,content,img})=>({role,content:img?[{type:'text',text:content||'Jelaskan gambar ini'},{type:'image_url',image_url:{url:img}}]:content}));
   const r=await net('https://api.groq.com/openai/v1/chat/completions',{method:'POST',signal:o.signal,
     headers:{'content-type':'application/json',authorization:'Bearer '+KEY},
-    body:JSON.stringify({model:/berita|terbaru|hari ini/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'groq/compound':mode==='fast'&&!d.messages.at(-1).content.includes('[Lampiran')&&!/buat|zip|web|file/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'openai/gpt-oss-20b':'openai/gpt-oss-120b',stream:true,messages:[{role:'system',content:SYSTEM},...d.messages]})});
+    body:JSON.stringify({model:vision?'qwen/qwen3.8-27b':/berita|terbaru|hari ini/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'groq/compound':mode==='fast'&&!d.messages.at(-1).content.includes('[Lampiran')&&!/buat|zip|web|file/i.test(d.messages.at(-1).content.split('[Lampiran')[0])?'openai/gpt-oss-20b':'openai/gpt-oss-120b',stream:true,messages:[{role:'system',content:SYSTEM+(d.memo?'\\nCatatan pengguna: '+d.memo:'')},...list]})});
   return r.ok?r:new Response(JSON.stringify({error:r.status===413?'Kiriman terlalu besar. Mulai chat baru atau lampirkan ZIP yang lebih kecil.':r.status===429?'Kuota Groq habis sementara. Tunggu sebentar lalu ulangi.':'Groq menolak ('+r.status+'). Cek key atau kuota.'}),{status:r.status});
 };
 </script>
